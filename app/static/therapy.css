@@ -7,7 +7,21 @@
 #therapy-list{margin-top:24px}
 #therapy-list h2{font-size:20px}
 #therapy-list .meal-card{overflow-wrap:anywhere}
-#therapy-list summary{cursor:pointer;font-weight:600;line-height:1.55;color:var(--green)}
+#therapy-list summary{display:flex;align-items:center;gap:12px;min-height:44px;list-style:none;cursor:pointer;font-weight:600;line-height:1.55;color:var(--green);border-radius:12px}
+#therapy-list summary::-webkit-details-marker{display:none}
+#therapy-list svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.therapy-arrow{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;background:var(--light);transition:transform .2s ease,background .2s,color .2s}
+#therapy-list details[open] .therapy-arrow{transform:rotate(180deg);background:var(--green);color:var(--paper)}
+.therapy-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.therapy-actions button{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:10px 12px;border:1px solid transparent;border-radius:13px;font-size:13px;font-weight:600;transition:background .15s,transform .15s}
+.therapy-edit{flex:2 0 auto;background:var(--light);color:var(--green)}
+.therapy-delete{flex:1 0 auto;background:var(--paper);color:var(--danger)}
+.therapy-actions button{background:color-mix(in srgb,currentColor 8%,var(--paper));border-color:color-mix(in srgb,currentColor 16%,var(--paper))}
+@media(hover:hover){
+  .therapy-actions button:hover,#therapy-list details:not([open]) summary:hover .therapy-arrow{background:color-mix(in srgb,currentColor 15%,var(--paper))}
+}
+.therapy-actions button:active,#therapy-list summary:active .therapy-arrow{scale:.96}
+@media(prefers-reduced-motion:reduce){.therapy-arrow,.therapy-actions button{transition:none}}
 .therapy-table{margin:16px 0;width:100%;table-layout:fixed;border-spacing:0;border:1px solid var(--line);border-radius:13px;overflow:hidden;text-align:left;font-size:14px;line-height:1.5}
 .therapy-table caption{text-align:left;color:var(--green);font-weight:600;padding:4px 0 10px}
 .therapy-table caption span,.therapy-score{display:inline-block;background:var(--light);color:var(--green);border-radius:20px;padding:3px 10px;font-size:13px}
@@ -18,7 +32,6 @@
 @media(max-width:480px){
   .therapy-table th,.therapy-table td{display:block;width:100%;padding:9px 12px}
 }
-#therapy-list details .section-head{border-top:1px solid var(--line);padding-top:16px;margin:16px 0 0}
 .therapy-empty .hint{margin-bottom:0}
 .therapy-fields .section-head{margin:16px 0;border-bottom:1px solid var(--line)}
 .therapy-fields h3{font-size:16px;color:var(--green)}

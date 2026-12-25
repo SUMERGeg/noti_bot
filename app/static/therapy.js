@@ -73,6 +73,16 @@
     }
   }
 
+  function icon(path) {
+    const svg = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    svg.setAttribute('viewBox','0 0 24 24');
+    svg.setAttribute('aria-hidden','true');
+    const line = document.createElementNS(svg.namespaceURI,'path');
+    line.setAttribute('d',path);
+    svg.append(line);
+    return svg;
+  }
+
   function render() {
     calendar();
     const entries = records.filter(r=>r.day===day && r.content.kind===kind);
@@ -91,7 +101,11 @@
       const card = el('details','meal-card');
       card.open = entries.length===1;
       const preview = groups[0].situation || groups[0].stage || 'Запись '+(entries.indexOf(record)+1);
-      card.append(el('summary','',preview.length>75?preview.slice(0,75)+'…':preview));
+      const summary = el('summary');
+      const arrow = el('span','therapy-arrow');
+      arrow.append(icon('M6 9l6 6 6-6'));
+      summary.append(arrow,el('span','',preview.length>75?preview.slice(0,75)+'…':preview));
+      card.append(summary);
       groups.forEach((group,i)=>{
         const table = el('table','therapy-table');
         if (kind==='smer') {
@@ -113,9 +127,9 @@
         }
         card.append(table);
       });
-      const actions = el('div','section-head');
-      actions.append(button('Редактировать','text-button',()=>edit(record)),
-        button('Удалить','text-button danger-text',async event=>{
+      const actions = el('div','therapy-actions');
+      const change = button('Редактировать','therapy-edit',()=>edit(record));
+      const remove = button('Удалить','therapy-delete',async event=>{
           if (!confirm('Удалить запись за '+label()+' со всеми её полями?')) return;
           const b = event.currentTarget;
           b.disabled = true;
@@ -123,7 +137,10 @@
             await api('/therapy/'+record.id,{method:'DELETE'});
             await load(day);
           } catch (e) { notify(e.message); b.disabled=false; }
-        }));
+        });
+      change.prepend(icon('M15 5l4 4M4 20l4.5-1L20 7.5a2.83 2.83 0 0 0-4-4L4.9 14.6 4 20Z'));
+      remove.prepend(icon('M3 6h18M9 6V3h6v3M5.5 6l1 13a2 2 0 0 0 2 2h7a2 2 0 0 0 2-2l1-13M10 10v7m4-7v7'));
+      actions.append(change,remove);
       card.append(actions);
       list.append(card);
     }
