@@ -123,11 +123,14 @@ def chatgpt_router(sessions, user, url, owner):
                 or not re.fullmatch(r"[\w-]{43}", q.get("code_challenge", ""), re.ASCII)):
             raise HTTPException(400, "Неверные параметры подключения ChatGPT")
         headers = {**NO_CACHE, "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'; base-uri 'none'",
-                   "Referrer-Policy": "no-referrer"}
+                   "Referrer-Policy": "same-origin"}
         error = ""
         if request.method == "POST":
             if request.headers.get("origin") != issuer:
-                raise HTTPException(403)
+                return HTMLResponse(
+                    '<meta charset="utf-8"><p>Браузер не подтвердил адрес страницы. '
+                    'Открой подключение заново из ChatGPT. Код не использован.</p>',
+                    status_code=403, headers=headers)
             pin = (await form(request)).get("pin", "").strip().lower()
             with sessions.begin() as db:
                 row = db.scalar(select(Connection).where(Connection.pending == digest(pin),

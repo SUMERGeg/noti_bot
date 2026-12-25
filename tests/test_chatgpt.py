@@ -29,6 +29,11 @@ def test_plugin(tmp_path):
         params = dict(client_id=CLIENT,redirect_uri=REDIRECT,resource=url+"/mcp",
                       code_challenge=proof,code_challenge_method="S256",response_type="code",state="abc")
         assert c.get("/authorize",params={**params,"redirect_uri":"https://example.org"}).status_code==400
+        page = c.get("/authorize", params=params)
+        assert page.headers["referrer-policy"] == "same-origin"
+        for origin in ["null", "https://example.org"]:
+            rejected = c.post("/authorize", params=params, data={"pin":pin}, headers={"Origin":origin})
+            assert rejected.status_code == 403
         def approve():
             return c.post("/authorize",params=params,data={"pin":pin},headers={"Origin":url})
         response = approve()
