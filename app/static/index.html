@@ -9,14 +9,16 @@
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="/static/app.js?v=flags-1" defer></script>
   <script src="/static/menu-core.js?v=portions-1" defer></script>
-  <script src="/static/menu.js?v=diary-1" defer></script>
+  <script src="/static/menu.js?v=therapy-1" defer></script>
+  <link rel="stylesheet" href="/static/therapy.css?v=2">
+  <script src="/static/therapy.js?v=2" defer></script>
   <link rel="stylesheet" href="/static/diary.css?v=diary-1">
   <script src="/static/diary.js?v=diary-1" defer></script>
 </head>
 <body>
 <main class="shell">
   <header class="topbar"><a class="brand" href="/" aria-label="Рядом, главная"><span class="brand-icon">✳</span> рядом<span class="brand-dot">.</span></a><span class="eyebrow">ДЛЯ МУСИ, С ЛЮБОВЬЮ</span></header>
-  <nav class="main-switch" aria-label="Раздел приложения"><button type="button" id="show-reminders" aria-pressed="true">✳ Карточки</button><button type="button" id="show-menu" aria-pressed="false">♡ Рацион</button></nav>
+  <nav class="main-switch" aria-label="Раздел приложения"><button type="button" id="show-reminders" aria-pressed="true">Карточки</button><button type="button" id="show-menu" aria-pressed="false">Рацион</button><button type="button" id="show-therapy" aria-pressed="false">Психотерапия</button></nav>
   <div id="demo" class="notice" hidden>Локальный режим · карточки сохраняются, уведомления не отправляются.</div>
   <div id="reminders-view">
   <section class="intro"><div class="eyebrow" id="today"></div><h1>Муся, я рядом.<br><span>В твоём ритме.</span></h1><p>Твои маленькие напоминания о важном.<br>Без спешки, с заботой о тебе ♡</p><div class="illustration" aria-hidden="true"><div class="orbit"></div><span class="leaf one"></span><span class="leaf two"></span><span class="stem"></span><span class="spark">✧</span><span class="little-dot"></span></div></section>
@@ -30,6 +32,19 @@
   <footer><span aria-hidden="true">✳</span> Обнимаю, Муся. Всё в твоём ритме ♡</footer>
   </div>
   <section id="nutrition" hidden aria-label="Моё меню"></section>
+  <section id="therapy" hidden aria-label="Психотерапия">
+    <div class="week-toolbar">
+      <button class="icon-button" id="therapy-prev" aria-label="Предыдущая неделя">‹</button>
+      <h2 id="therapy-month"></h2>
+      <button class="icon-button" id="therapy-next" aria-label="Следующая неделя">›</button>
+    </div>
+    <button class="text-button" id="therapy-today">Сегодня</button>
+    <div class="menu-days" id="therapy-days"></div>
+    <div class="segments" id="therapy-tabs" aria-label="Дневник">
+      <button data-kind="cbt">КПТ</button><button data-kind="smer">СМЭР</button>
+    </div>
+    <div id="therapy-list" aria-live="polite"></div>
+  </section>
 </main>
 <dialog id="editor" aria-labelledby="editor-title">
  <form id="form" class="dialog-content">

@@ -168,8 +168,18 @@
     form.append(field('Дневной ориентир, ккал',goal),el('p','hint','Только ориентир, Муся. Здесь нет оценок и ограничений ♡'),field('Тема приложения',theme),field('Отображение чисел',decimals));const error=el('p','error');error.hidden=true;error.setAttribute('role','alert');const save=button('Сохранить настройки','button primary');save.type='submit';form.append(error,save);
     form.onsubmit=async e=>{e.preventDefault();save.disabled=true;error.hidden=true;try{state.settings=await api('/menu/settings',{method:'PUT',body:JSON.stringify({calorie_goal:goal.value===''?null:Number(goal.value),theme:theme.value,decimals:Number(decimals.value)})});applyTheme(state.settings.theme);notify('Всё по-твоему, Муся ♡');}catch(err){error.textContent=errorText(err);error.hidden=false;}finally{save.disabled=false;}};out.append(form);
   }
-  function switchMain(menu){$('reminders-view').hidden=menu;root.hidden=!menu;$('show-reminders').setAttribute('aria-pressed',!menu);$('show-menu').setAttribute('aria-pressed',menu);document.body.classList.toggle('nutrition-active',menu);if(menu)ensure();}
-  $('show-reminders').onclick=()=>switchMain(false);$('show-menu').onclick=()=>switchMain(true);
+  const sections={reminders:$('reminders-view'),menu:root,therapy:$('therapy')};
+  for(const key of Object.keys(sections)){
+    $('show-'+key).onclick=()=>{
+      for(const [name,view] of Object.entries(sections)){
+        view.hidden=name!==key;
+        $('show-'+name).setAttribute('aria-pressed',name===key);
+      }
+      document.body.classList.toggle('nutrition-active',key==='menu');
+      if(key==='menu')ensure();
+      if(key==='therapy')sections.therapy.dispatchEvent(new Event('open'));
+    };
+  }
   // Apply saved server settings even when opening a notification card first.
   api('/menu/settings').then(settings=>{state.settings=settings;applyTheme(settings.theme);}).catch(()=>{});
 })();
