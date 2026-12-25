@@ -2,7 +2,7 @@ from datetime import date, timedelta
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import BigInteger, Date, JSON, select
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -20,11 +20,12 @@ class TherapyEntry(Base):
 class Fields(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True, str_max_length=20000)
 
-    @model_validator(mode="after")
-    def require_content(self):
-        if not any(value not in ("", None) for value in self.model_dump(exclude={"kind"}).values()):
-            raise ValueError("Заполни хотя бы одно поле")
-        return self
+    @field_validator("*")
+    @classmethod
+    def filled(cls, value):
+        if isinstance(value, str) and value.lower() in {"", "-", "—", "–", "...", "…", "не указано", "нет данных"}:
+            raise ValueError("Заполни поле")
+        return value
 
 
 Score = Annotated[int, Field(strict=True, ge=0, le=100)]
@@ -32,24 +33,24 @@ Score = Annotated[int, Field(strict=True, ge=0, le=100)]
 
 class CBT(Fields):
     kind: Literal["cbt"]
-    situation: str = ""
-    obsession: str = ""
-    before: Score | None = None
-    impulse: str = ""
-    thought: str = ""
-    behavior: str = ""
-    outcome: str = ""
-    after: Score | None = None
+    situation: str
+    obsession: str
+    before: Score
+    impulse: str
+    thought: str
+    behavior: str
+    outcome: str
+    after: Score
 
 
 class Stage(Fields):
-    stage: str = ""
-    situation: str = ""
-    thoughts: str = ""
-    emotions: str = ""
-    reaction: str = ""
-    evidence_for: str = ""
-    evidence_against: str = ""
+    stage: str
+    situation: str
+    thoughts: str
+    emotions: str
+    reaction: str
+    evidence_for: str
+    evidence_against: str
 
 
 class SMER(BaseModel):

@@ -92,7 +92,7 @@
     if (!entries.length) {
       const empty = el('div','meal-card therapy-empty');
       empty.append(el('h3','',kind==='cbt'?'Дневник КПТ':'Дневник СМЭР'),
-        el('p','hint',kind==='cbt'?'Можно начать с одной мысли и вернуться к ней позже.':
+        el('p','hint',kind==='cbt'?'Опиши ситуацию, свою реакцию и итог.':
           'Одна запись — одна ситуация. Если событие развивалось дальше, добавь ещё один этап.'));
       list.append(empty);
     }
@@ -155,7 +155,7 @@
     close.setAttribute('aria-label','Закрыть');
     head.append(el('h2','',title),close);
     const groups = el('div');
-    body.append(el('p','hint','Заполни только то, что хочется сохранить сейчас.'),groups);
+    body.append(el('p','hint','Для сохранения заполни все поля.'),groups);
 
     function addGroup(data={}) {
       const box = el('section','therapy-fields');
@@ -179,6 +179,8 @@
           if (key!=='stage') control.rows=2;
         }
         control.name = key;
+        control.required = true;
+        control.oninput = ()=>control.setCustomValidity('');
         control.value = data[key] ?? '';
         field.append(control);
         box.append(field);
@@ -207,17 +209,19 @@
     form.append(head,body,error,actions);
     form.onsubmit = async event=>{
       event.preventDefault();
-      const items = Array.from(groups.children,box=>{
+      const items = [];
+      for (const box of groups.children) {
         const item = {};
         for (const control of box.querySelectorAll('input,textarea')) {
-          if (control.value.trim()) item[control.name] = control.type==='number'?control.valueAsNumber:control.value.trim();
+          const value = control.value.trim();
+          if (['','-','—','–','...','…','не указано','нет данных'].includes(value.toLowerCase())) {
+            control.setCustomValidity('Заполни это поле.');
+            control.reportValidity();
+            return;
+          }
+          item[control.name] = control.type==='number'?control.valueAsNumber:value;
         }
-        return item;
-      }).filter(item=>Object.keys(item).length);
-      if (!items.length) {
-        error.textContent='Заполни хотя бы одно поле.';
-        error.hidden=false;
-        return;
+        items.push(item);
       }
       const content = kind==='cbt'?{kind,...items[0]}:{kind,stages:items};
       save.disabled = close.disabled = cancel.disabled = true;

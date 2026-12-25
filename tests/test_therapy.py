@@ -16,14 +16,19 @@ def test_therapy_diaries(tmp_path):
         for invalid in [{'kind':'cbt','thought':'  '}, {'kind':'cbt','after':101},
                         {'kind':'smer','stages':[{}]}, {'kind':'smer','stages':[]}]:
             assert add(invalid).status_code == 422
-        first = add({'kind':'cbt','before':0}).json()
+        cbt = dict(kind="cbt", situation="Событие", obsession="Мысль", before=0,
+                   impulse="Импульс", thought="Ответ", behavior="Действие", outcome="Итог", after=20)
+        assert add({**cbt,"after":None}).status_code == 422
+        assert add({**cbt,"thought":"  "}).status_code == 422
+        first = add(cbt).json()
         assert first['content']['before'] == 0
-        assert first['content']['after'] is None
-        add({'kind':'cbt','situation':'Вторая запись'})
-        stages = [{'stage':'Начало','thoughts':'Мысль'}, {'reaction':'Ответ','evidence_for':'Факт'}]
-        add({'kind':'smer','stages':stages})
-        add({'kind':'cbt','impulse':'Запись'}, '2026-11-08')
-        add({'kind':'cbt','impulse':'Следующая неделя'}, '2026-11-09')
+        add({**cbt,'situation':'Вторая запись'})
+        stage = dict(stage="Начало",situation="Событие",thoughts="Мысль",emotions="Радость",
+                     reaction="Улыбка",evidence_for="Факт",evidence_against="Другой факт")
+        assert add({"kind":"smer","stages":[stage,{**stage,"emotions":"—"}]}).status_code == 422
+        add({'kind':'smer','stages':[stage,{**stage,"stage":"Дальше"}]})
+        add(cbt, '2026-11-08')
+        add(cbt, '2026-11-09')
         rows = c.get(week).json()
         assert len(rows) == 4
         assert rows[2]['content']['stages'][0]['thoughts'] == 'Мысль'
