@@ -35,6 +35,8 @@ def test_plugin(tmp_path):
             guide = rpc("tools/call", {"name":"start_interview","arguments":{"diary":diary}})
             text = guide.json()["result"]["content"][0]["text"]
             assert field in text and "save_"+diary in text
+            assert "всю ситуацию" in text and "черновик в таблице" in text
+            assert "Если данных достаточно" in text and "После подтверждения" in text
         call = {"name":"save_cbt","arguments":{"day":"2026-12-25","before":0,"situation":"Тест"}}
         assert rpc("tools/call",call).json()["result"]["_meta"]["mcp/www_authenticate"]
         assert c.post("/api/chatgpt?zone=UTC").status_code == 401
