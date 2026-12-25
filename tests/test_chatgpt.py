@@ -21,13 +21,20 @@ def test_plugin(tmp_path):
         info = rpc("initialize").json()["result"]
         assert info["capabilities"] == {"tools":{}}
         tools = rpc("tools/list").json()["result"]["tools"]
-        assert {tool["name"] for tool in tools} == {"save_cbt", "save_smer"}
+        assert {tool["name"] for tool in tools} == {"save_cbt", "save_smer", "start_interview"}
         for tool in tools:
             assert tool["name"] in info["instructions"]
+            if tool["name"] == "start_interview":
+                assert tool["annotations"]["readOnlyHint"]
+                continue
             fields = tool["inputSchema"]["properties"]
             if "stages" in fields:
                 fields = fields["stages"]["items"]["properties"]
             assert all(key in tool["description"] for key in fields if key != "day")
+        for diary, field in [("cbt","impulse"), ("smer","evidence_against")]:
+            guide = rpc("tools/call", {"name":"start_interview","arguments":{"diary":diary}})
+            text = guide.json()["result"]["content"][0]["text"]
+            assert field in text and "save_"+diary in text
         call = {"name":"save_cbt","arguments":{"day":"2026-12-25","before":0,"situation":"Тест"}}
         assert rpc("tools/call",call).json()["result"]["_meta"]["mcp/www_authenticate"]
         assert c.post("/api/chatgpt?zone=UTC").status_code == 401

@@ -21,13 +21,37 @@ REDIRECT = "https://chatgpt.com/connector_platform_oauth_redirect"
 SCOPE = "therapy.write"
 NO_CACHE = {"Cache-Control": "no-store"}
 METHOD = "S256"
+INTERVIEWS = {
+    "cbt": [
+        ("situation", "Что произошло перед тем, как возникло желание выполнить компульсию?"),
+        ("obsession", "Какая мысль появилась и чего ты испугалась?"),
+        ("before", "Какой была тревога в начале по шкале от 0 до 100?"),
+        ("impulse", "Что захотелось сделать или избежать? Что из этого ты сделала?"),
+        ("thought", "Была ли мысль, которая помогла посмотреть на ситуацию со стороны?"),
+        ("behavior", "Как ты в итоге поступила в ответ на этот импульс?"),
+        ("outcome", "Чем всё закончилось? Что ты заметила?"),
+        ("after", "Если прошло 15–20 минут, какой стала тревога от 0 до 100?"),
+    ],
+    "smer": [
+        ("situation", "Какую ситуацию хочется разобрать?"),
+        ("thoughts", "Какие мысли тогда появились?"),
+        ("emotions", "Какие эмоции ты почувствовала?"),
+        ("reaction", "Как отреагировало тело и что ты сделала?"),
+        ("evidence_for", "Что говорит в пользу этой мысли?"),
+        ("evidence_against", "Какие факты говорят против неё?"),
+    ],
+}
+
 INSTRUCTIONS = (
-    "По просьбе записать в дневник разбери свободный рассказ или диктовку по шаблону. "
+    "На «хочу записать компульсию» вызови start_interview с diary=cbt, на «хочу записать СМЭР» "
+    "с diary=smer. Также запускай опрос при просьбе пройти по пунктам. Задавай по одному вопросу, "
+    "учти уже сказанное. После опроса покажи черновик и дождись подтверждения перед записью. "
+    "Если пользователь сразу диктует готовую запись и просит сохранить без опроса, разбери её по шаблону. "
     "КПТ — save_cbt, СМЭР — save_smer. Следуй названному дневнику. Если он не указан, "
     "выбирай КПТ для обсессий и компульсий, СМЭР для разбора мыслей, эмоций и реакций. "
     "Если выбор неоднозначен, спроси только «КПТ или СМЭР?». "
     "Пиши от первого лица, сохраняй смысл и слова пользователя. Не додумывай оценки, "
-    "реакции, аргументы и выводы. Пропускай неизвестные поля без дополнительных вопросов. "
+    "реакции, аргументы и выводы. При прямом сохранении пропускай неизвестные поля. "
     "Не сохраняй обсуждение, пример или черновик без просьбы. Не переноси в запись посторонние "
     "сведения из чата. Для сегодняшней записи пропусти day. Если дата неоднозначна, уточни её. "
     "После успешного вызова коротко подтверди дневник и дату. При ошибке не сообщай об успехе."
@@ -52,6 +76,16 @@ def digest(value):
 
 
 def tools():
+    public = [{"type":"noauth"}]
+    yield dict(name="start_interview", title="Начать пошаговую запись",
+               description="Запросить вопросы по пунктам для «хочу записать компульсию» (cbt), "
+                           "«хочу записать КПТ» (cbt) или «хочу записать СМЭР» (smer). "
+                           "Возвращает только шаблон, без сохранения и чтения дневника.",
+               inputSchema={"type":"object", "properties":{"diary":{"type":"string","enum":["cbt","smer"]}},
+                            "required":["diary"], "additionalProperties":False},
+               securitySchemes=public, _meta={"securitySchemes":public},
+               annotations=dict(readOnlyHint=True, destructiveHint=False,
+                                openWorldHint=False, idempotentHint=True))
     for model, name, title, description in [
         (CBT, "save_cbt", "Записать в дневник КПТ",
          "Один эпизод на запись. Шаблон КПТ по порядку. "
@@ -77,7 +111,7 @@ def tools():
             schema["properties"]["stages"]["items"] = schema.pop("$defs")["Stage"]
         security = [{"type": "oauth2", "scopes": [SCOPE]}]
         yield dict(name=name, title=title, inputSchema=schema,
-                   description=title + ". Только по просьбе сохранить. Разбери рассказ от первого лица, "
+                   description=title + ". После опроса только по подтверждению, иначе по прямой просьбе сохранить. Разбери рассказ от первого лица, "
                    "сохрани формулировки, не придумывай факты, оценки или советы. Пропускай неизвестные поля. "
                    "Не дублируй запись. " + description,
                    securitySchemes=security, _meta={"securitySchemes": security},
@@ -220,11 +254,31 @@ def chatgpt_router(sessions, user, url, owner):
             return result(dict(protocolVersion=version if version in ("2025-11-25","2025-06-18","2025-03-26")
                                else "2025-06-18", capabilities={"tools":{}},
                                instructions=INSTRUCTIONS,
-                               serverInfo={"name":"ryadom-diaries","version":"1.1.0"}))
+                               serverInfo={"name":"ryadom-diaries","version":"1.2.0"}))
         if method == "ping":
             return result({})
         if method == "tools/list":
             return result({"tools": catalog})
+        if method == "tools/call" and args.get("name") == "start_interview":
+            values = args.get("arguments")
+            diary = values.get("diary") if isinstance(values, dict) else None
+            if diary not in ("cbt","smer"):
+                return reply("Уточни, какой дневник нужен — КПТ или СМЭР.", True)
+            questions = INTERVIEWS[diary]
+            guide = (
+                "Веди опрос в этом чате. Не показывай весь список и технические имена полей. "
+                "Скажи, что любой вопрос можно пропустить. Задай только первый вопрос без ответа "
+                "и жди. Далее по одному пункту за сообщение. Учитывай ответы сразу на несколько "
+                "пунктов, не повторяй их. По «пропусти» переходи дальше, по «хватит» покажи "
+                "заполненную часть, по «отмена» остановись без записи. Не додумывай ответы.\n"
+            )
+            guide += "\n".join(f"{key} — {question}" for key, question in questions)
+            if diary == "smer":
+                guide += ("\nЕсли реакция стала триггером следующего этапа, предложи разобрать "
+                          "его по тем же пунктам. Сохрани цепочку в одном массиве stages, "
+                          "используй названия этапов пользователя или оставь stage пустым.")
+            return reply(guide + "\nПокажи черновик на русском и спроси «Сохранить или что-то поправим?». "
+                         "Учитывай правки. Только после согласия вызови один раз save_" + diary + ".")
         if method != "tools/call" or args.get("name") not in ("save_cbt","save_smer"):
             return {"jsonrpc":"2.0","id":ident,"error":{"code":-32601,"message":"Unknown method or tool"}}
         scheme, _, bearer = request.headers.get("authorization","").partition(" ")
