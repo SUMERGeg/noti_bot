@@ -225,6 +225,39 @@
   }
 
   $('therapy').addEventListener('open',()=>load(day));
+  const code = $('gpt-code'), status = $('gpt-status'), pair = $('gpt-pair');
+  $('gpt-url').value = location.origin+'/mcp';
+  for (const field of [code,$('gpt-url')]) field.onclick=()=>field.select();
+  let expiry;
+  function clearCode() {
+    clearTimeout(expiry);
+    code.value='';
+    code.hidden=true;
+    status.textContent='';
+  }
+  $('gpt-settings').ontoggle=()=>{if(!$('gpt-settings').open)clearCode();};
+  pair.onclick=async()=>{
+    clearCode();
+    pair.disabled=true;
+    try {
+      const zone=Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const data=await api('/chatgpt?zone='+encodeURIComponent(zone),{method:'POST'});
+      $('gpt-url').value=data.url;
+      code.value=data.code;
+      code.hidden=false;
+      status.textContent='Часовой пояс дневника — '+zone;
+      expiry=setTimeout(clearCode,600000);
+    } catch(e) {status.textContent=e.message;}
+    finally {pair.disabled=false;}
+  };
+  $('gpt-revoke').onclick=async()=>{
+    if(!confirm('Отключить запись из ChatGPT? Дневники сохранятся.'))return;
+    try {
+      await api('/chatgpt',{method:'DELETE'});
+      clearCode();
+      status.textContent='Доступ отключён.';
+    } catch(e) {status.textContent=e.message;}
+  };
   $('therapy-prev').onclick=()=>load(M.addDays(day,-7));
   $('therapy-next').onclick=()=>load(M.addDays(day,7));
   $('therapy-today').onclick=()=>load(M.today());

@@ -22,6 +22,7 @@ from app.menu import menu_router
 from app.menu_store import ensure_menu_units
 from app.diary import diary_router
 from app.therapy import therapy_router
+from app.chatgpt import chatgpt_router
 
 logger = logging.getLogger(__name__)
 STATIC = Path(__file__).parent / "static"
@@ -120,6 +121,8 @@ def create_app(database_url=None, bot_token=None, job_secret=None, webhook_secre
     app.include_router(menu_router(sessions, user))
     app.include_router(diary_router(sessions, user))
     app.include_router(therapy_router(sessions, user))
+    if not demo and url.startswith("https://"):
+        app.include_router(chatgpt_router(sessions, user, url, owner))
 
     @app.get("/health")
     def health():
