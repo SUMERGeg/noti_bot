@@ -18,8 +18,16 @@ def test_plugin(tmp_path):
             return c.post("/mcp", headers={"Authorization":"Bearer "+bearer},
                           json={"jsonrpc":"2.0","id":1,"method":method,"params":params or {}})
 
-        assert rpc("initialize").json()["result"]["capabilities"] == {"tools":{}}
-        assert len(rpc("tools/list").json()["result"]["tools"]) == 2
+        info = rpc("initialize").json()["result"]
+        assert info["capabilities"] == {"tools":{}}
+        tools = rpc("tools/list").json()["result"]["tools"]
+        assert {tool["name"] for tool in tools} == {"save_cbt", "save_smer"}
+        for tool in tools:
+            assert tool["name"] in info["instructions"]
+            fields = tool["inputSchema"]["properties"]
+            if "stages" in fields:
+                fields = fields["stages"]["items"]["properties"]
+            assert all(key in tool["description"] for key in fields if key != "day")
         call = {"name":"save_cbt","arguments":{"day":"2026-12-25","before":0,"situation":"Тест"}}
         assert rpc("tools/call",call).json()["result"]["_meta"]["mcp/www_authenticate"]
         assert c.post("/api/chatgpt?zone=UTC").status_code == 401
